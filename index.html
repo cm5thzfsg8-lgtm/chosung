@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>초성 퀴즈</title>
+<meta name="description" content="교실 TV에 낱말의 첫소리(초성)를 보여 주고 먼저 맞히는 모둠 한글 퀴즈 게임입니다. 힌트를 쓸수록 점수가 줄어요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{--bg1:#ffd0dc;--bg2:#fff4f7;--title:#831843}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:linear-gradient(var(--bg1),var(--bg2) 70%);color:#15202b;font:17px/1.4 Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
+button,select,input{font:inherit}
+button{cursor:pointer;border:0;border-radius:16px;min-height:44px;padding:8px 16px;color:#fff;background:#15202b}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid #ffd23f;outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(16px,3vw) 0}
+h1{margin:0;font-size:clamp(26px,3.4vw,44px);line-height:1.05;font-weight:400;color:var(--title)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.tools button{background:rgba(255,255,255,.85);color:#15202b;font-size:16px}
+.board{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:8px max(16px,3vw) 0}
+.team{display:flex;align-items:center;gap:10px;padding:4px 16px;border-radius:999px;color:#fff;font-size:clamp(18px,2.4vw,30px);border:4px solid transparent}
+.team.now{border-color:#15202b;box-shadow:0 5px 0 #15202b;transform:translateY(-2px)}
+.team.dim{opacity:.7}
+.team b{font-weight:400;background:rgba(255,255,255,.95);color:#15202b;border-radius:999px;min-width:1.6em;text-align:center;padding:0 .3em}
+main{display:grid;place-items:center;align-content:center;gap:8px;padding:6px 16px;min-height:0}
+.status{font-size:clamp(20px,3vh,30px);color:var(--title);text-align:center;min-height:1.4em}
+footer{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:6px max(16px,3vw) max(14px,env(safe-area-inset-bottom,0px))}
+footer button{font-size:clamp(17px,2vw,26px);min-height:clamp(52px,8.5vh,86px);padding:8px 20px;box-shadow:0 6px 0 rgba(0,0,0,.3)}
+footer .ctl{background:#fff;color:#15202b}
+kbd{font:inherit;font-size:.65em;opacity:.75;margin-left:.35em}
+.layer{position:fixed;inset:0;display:none;place-items:center;background:rgba(10,20,40,.84);padding:16px;z-index:5}
+.layer.show{display:grid}
+.panel{background:#fffdf6;color:#15202b;border:5px solid #15202b;border-radius:24px;padding:20px 24px;width:min(640px,100%);max-height:100%;overflow:auto}
+.panel h2{margin:0 0 12px;font-weight:400;font-size:30px}
+.panel fieldset{border:0;padding:0;margin:0 0 16px}
+.panel legend{font-size:20px;margin-bottom:6px}
+.panel label{display:flex;align-items:center;gap:10px;min-height:40px}
+.panel input[type=checkbox]{width:24px;height:24px;accent-color:#2563eb}
+.panel select{font-size:18px;padding:8px 10px;border:2px solid #15202b;border-radius:10px;background:#fff;color:#15202b;width:100%}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.keys{font-size:15px;color:#4a5866;margin:0 0 14px;line-height:1.6}
+.pbtns{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.pbtns .ghost{background:#fff;color:#15202b;border:2px solid #15202b}
+.win{text-align:center;color:#fff}
+.win p{font-size:clamp(44px,9vw,120px);margin:0;line-height:1.1;text-shadow:0 6px 0 rgba(0,0,0,.35)}
+.win ol{list-style:none;padding:0;margin:12px 0 0;font-size:clamp(22px,3.4vw,40px)}
+.win button{font-size:28px;background:#fff;color:#15202b;margin-top:16px;padding:12px 28px}
+.bit{position:fixed;top:-20px;width:14px;height:20px;animation:fall linear infinite;z-index:6}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.emo{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;line-height:1}
+@media(prefers-reduced-motion:reduce){.bit{display:none}*{transition:none!important}}
+
+.tag{font-size:clamp(18px,2.8vh,28px);padding:2px 16px;border-radius:999px;background:#fff;color:#831843}
+.word{display:flex;gap:clamp(8px,1.6vw,20px);flex-wrap:wrap;justify-content:center;font-size:clamp(60px,min(16vh,12vw),190px)}
+.syl{display:grid;place-items:center;width:1.25em;height:1.25em;background:#fffdf6;border:6px solid #15202b;border-radius:.2em;box-shadow:0 8px 0 #15202b;line-height:1}
+.syl.on{background:#ffd23f}
+.sp{width:.4em}
+.hint{display:flex;align-items:center;gap:16px;min-height:clamp(70px,14vh,150px);font-size:clamp(22px,3.4vh,34px);color:#831843}
+.hint .emo{font-size:clamp(70px,14vh,150px)}
+.pts{font-size:clamp(20px,3vh,30px);color:#831843}
+.pts b{font-weight:400;background:#15202b;color:#fff;border-radius:999px;padding:0 .6em;margin-left:.3em}
+.prog{font-size:clamp(16px,2.4vh,24px);color:#831843}
+</style>
+</head>
+<body>
+<header>
+  <h1>초성 퀴즈 ㄱㄴㄷ</h1>
+  <div class="tools">
+    <button id="undo" type="button">되돌리기</button>
+    <button id="openSet" type="button">설정</button>
+    <button id="full" type="button">전체 화면</button>
+  </div>
+</header>
+<div class="board" id="board"></div>
+<main>
+  <span class="prog" id="prog"></span>
+  <span class="tag" id="tag"></span>
+  <div class="word" id="word" aria-live="polite"></div>
+  <div class="hint" id="hint"></div>
+  <div class="pts" id="pts"></div>
+  <div class="status" id="status"></div>
+</main>
+<footer id="foot"></footer>
+
+<div class="layer" id="set">
+  <form class="panel" id="setForm">
+    <h2>설정</h2>
+    <fieldset id="cats"><legend>낱말 주제 (여러 개 고르면 섞여서 나와요)</legend></fieldset>
+    <fieldset class="row">
+      <label style="display:block">모둠 수<select id="inTeams"></select></label>
+      <label style="display:block">문제 수
+        <select id="inTotal"><option value="5">5문제</option><option value="10">10문제</option><option value="15">15문제</option><option value="20">20문제</option></select></label>
+      <label style="display:block">글자 수
+        <select id="inLen"><option value="0">모두</option><option value="2">두 글자만</option><option value="3">세 글자 이상</option></select></label>
+    </fieldset>
+    <fieldset class="row"><label><input type="checkbox" id="inSound"> 효과음</label></fieldset>
+    <p class="keys">점수: 힌트 없이 맞히면 3점, 그림 힌트 뒤에는 2점, 첫 글자 힌트 뒤에는 1점이에요.<br>
+    키보드: 힌트 H, 모둠 정답 1~6, 정답 보기 Enter, 다음 문제 →, 되돌리기 Backspace</p>
+    <div class="pbtns"><button type="button" id="restart" class="ghost">처음부터 다시</button><button type="submit">닫기</button></div>
+  </form>
+</div>
+<div class="layer" id="winLayer">
+  <div class="win"><p id="winText"></p><ol id="rank"></ol><button id="again" type="button">한 판 더<kbd>R</kbd></button></div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const r = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = r(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TEAM_COLS = ['#2563eb','#f0542c','#1f9d55','#8b46d6','#d6337f','#0e8fa3'];
+const TEAM_NAMES = ['1모둠','2모둠','3모둠','4모둠','5모둠','6모둠'];
+const TEAM_OPTS = [2,3,4,5,6].map(n => `<option value="${n}">${n}모둠</option>`).join('');
+
+/* 효과음 (S.sound 가 꺼져 있으면 조용히) */
+let ac;
+function tone(f, d, when = 0){
+  if (!S.sound) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + when;
+    o.type = 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d);
+  } catch(e){}
+}
+const ding = () => { tone(523,.15); tone(784,.3,.12); };
+const fanfare = () => { tone(523,.15); tone(659,.15,.15); tone(784,.4,.3); };
+
+/* 점수판 (now: 차례인 모둠, 없으면 -1) */
+function drawBoard(now = -1){
+  $('board').innerHTML = S.score.map((v, i) =>
+    `<div class="team${i === now ? ' now' : now >= 0 ? ' dim' : ''}" style="background:${TEAM_COLS[i]}">${TEAM_NAMES[i]} <b>${v}</b></div>`).join('');
+}
+/* 모둠별 "정답!" 버튼 (숫자 키 1~6) */
+const teamBtns = dis => S.score.map((_, i) =>
+  `<button type="button" data-team="${i}" style="background:${TEAM_COLS[i]}"${dis ? ' disabled' : ''}>${TEAM_NAMES[i]} 정답!<kbd>${i + 1}</kbd></button>`).join('');
+
+/* 끝 화면 */
+function showWin(){
+  const w = $('winLayer');
+  if (w.classList.contains('show')) return;
+  const best = Math.max(...S.score), wins = S.score.map((v, i) => v === best ? TEAM_NAMES[i] : null).filter(Boolean);
+  $('winText').textContent = wins.length === S.score.length ? '모두 비겼어요! 🤝' : `${wins.join(', ')} 우승!`;
+  $('rank').innerHTML = S.score.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).map(([v, i]) => `<li>${TEAM_NAMES[i]} · ${v}점</li>`).join('');
+  w.classList.add('show'); fanfare();
+  const cols = ['#ffd23f','#ffffff', ...TEAM_COLS];
+  for (let i = 0; i < 70; i++){
+    const e = document.createElement('i');
+    e.className = 'bit';
+    e.style.cssText = `left:${Math.random()*100}vw;background:${cols[i % cols.length]};animation-duration:${2+Math.random()*3}s;animation-delay:${-Math.random()*4}s`;
+    document.body.append(e);
+  }
+}
+function hideWin(){ $('winLayer').classList.remove('show'); document.querySelectorAll('.bit').forEach(e => e.remove()); }
+
+/* 되돌리기 기록 (KEEP: 저장할 상태 이름들) */
+function push(){ S.hist.push(JSON.stringify(KEEP.map(k => S[k]))); if (S.hist.length > 80) S.hist.shift(); }
+function pop(){ const h = S.hist.pop(); if (!h) return false; JSON.parse(h).forEach((v, i) => S[KEEP[i]] = v); return true; }
+
+/* 전체 화면 */
+$('full').addEventListener('click', async () => {
+  try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); }
+  catch(e){ $('status').textContent = '이 화면에서는 전체 화면이 안 돼요. 브라우저의 전체 화면(F11)을 써 주세요.'; }
+});
+const setOpen = () => $('set').classList.contains('show');
+
+/* 그림 낱말 모음: 그림이 낱말과 정확히 맞는 이모지만 */
+const WORDS = [
+  {id:'animal', label:'🐶 동물', w:[
+    ['🐶','강아지'],['🐱','고양이'],['🐰','토끼'],['🐻','곰'],['🐼','판다'],['🐯','호랑이'],['🦁','사자'],['🐘','코끼리'],
+    ['🦒','기린'],['🐒','원숭이'],['🐧','펭귄'],['🐸','개구리'],['🐢','거북이'],['🐍','뱀'],['🐷','돼지'],['🐔','닭'],
+    ['🦆','오리'],['🐬','돌고래'],['🐳','고래'],['🦀','게'],['🐙','문어'],['🦋','나비'],['🐝','꿀벌'],['🐜','개미'],
+    ['🦊','여우'],['🦉','부엉이'],['🐿️','다람쥐'],['🦓','얼룩말'],['🐊','악어'],['🐌','달팽이']]},
+  {id:'food', label:'🍎 과일·음식', w:[
+    ['🍎','사과'],['🍌','바나나'],['🍇','포도'],['🍓','딸기'],['🍉','수박'],['🍊','귤'],['🍑','복숭아'],['🍒','체리'],
+    ['🍍','파인애플'],['🥕','당근'],['🌽','옥수수'],['🥔','감자'],['🍞','식빵'],['🍕','피자'],['🍔','햄버거'],['🍦','아이스크림'],
+    ['🍩','도넛'],['🍪','쿠키'],['🥚','달걀'],['🧀','치즈'],['🍙','주먹밥'],['🥛','우유'],['🍋','레몬'],['🥒','오이']]},
+  {id:'ride', label:'🚗 탈것', w:[
+    ['🚗','자동차'],['🚌','버스'],['🚒','소방차'],['🚑','구급차'],['🚓','경찰차'],['🚲','자전거'],['🚂','기차'],['✈️','비행기'],
+    ['🚁','헬리콥터'],['🚀','로켓'],['⛵','돛단배'],['🚜','트랙터'],['🛴','킥보드'],['🚢','여객선']]},
+  {id:'thing', label:'✏️ 물건', w:[
+    ['✏️','연필'],['📚','책'],['🎒','가방'],['✂️','가위'],['🖍️','크레파스'],['⏰','시계'],['☂️','우산'],['👓','안경'],
+    ['🔑','열쇠'],['💡','전구'],['🎈','풍선'],['⚽','축구공'],['🧦','양말'],['👟','운동화'],['🧸','곰 인형'],['📱','휴대 전화'],
+    ['🪑','의자'],['🛏️','침대'],['🥄','숟가락'],['🔔','종'],['🎁','선물'],['🧤','장갑'],['🧣','목도리'],['🪥','칫솔']]},
+  {id:'nature', label:'🌈 자연·날씨', w:[
+    ['☀️','해'],['🌙','달'],['⭐','별'],['☁️','구름'],['⛄','눈사람'],['🌈','무지개'],['⚡','번개'],['🌻','해바라기'],
+    ['🌷','튤립'],['🌳','나무'],['🍄','버섯'],['🌵','선인장'],['🍁','단풍잎'],['🌊','파도'],['🔥','불'],['🌋','화산']]}
+];
+const wordPool = ids => { const p = WORDS.filter(c => ids.includes(c.id)); return (p.length ? p : WORDS).flatMap(c => c.w.map(([e, w]) => ({e, w, c:c.label}))); };
+const catBoxes = () => WORDS.map(c => `<label><input type="checkbox" id="c-${c.id}"> ${c.label} (${c.w.length})</label>`).join('');
+
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const cho = ch => { const c = ch.charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 ? CHO[Math.floor(c / 588)] : ch; };
+const sylCount = w => w.replace(/\s/g, '').length;
+const KEEP = ['score','qn','cur','hint','shown','scored','over','used','lastPts'];
+const fresh = () => ({teams:4, total:10, len:0, cats:WORDS.map(c => c.id), sound:true,
+  score:[0,0,0,0], qn:0, cur:null, hint:0, shown:false, scored:null, over:false, used:[], hist:[]});
+let S = fresh();
+
+function pool(){
+  const all = wordPool(S.cats).filter(x => sylCount(x.w) >= 2);
+  const f = all.filter(x => S.len === 0 || (S.len === 2 ? sylCount(x.w) === 2 : sylCount(x.w) >= 3));
+  return f.length ? f : all;
+}
+function newQ(){
+  const list = pool();
+  let left = list.filter(x => !S.used.includes(x.w));
+  if (!left.length){ S.used = []; left = list; }
+  S.cur = left[r(0, left.length - 1)]; S.used.push(S.cur.w);
+  S.hint = 0; S.shown = false; S.scored = null;
+}
+const worth = () => 3 - S.hint;
+
+function render(){
+  drawBoard();
+  const w = S.cur.w;
+  $('prog').textContent = `${S.qn + 1} / ${S.total} 문제`;
+  $('tag').textContent = `주제: ${S.cur.c} · ${sylCount(w)}글자`;
+  let k = 0;
+  $('word').innerHTML = [...w].map(ch => {
+    if (/\s/.test(ch)) return '<span class="sp"></span>';
+    const open = S.shown || (S.hint >= 2 && k === 0); k++;
+    return `<span class="syl${open ? ' on' : ''}">${open ? ch : cho(ch)}</span>`;
+  }).join('');
+  $('hint').innerHTML = S.shown || S.hint >= 1 ? `<span class="emo">${S.cur.e}</span>${S.shown ? esc(w) : ''}` : '';
+  $('pts').innerHTML = S.shown ? '' : `지금 맞히면<b>${worth()}점</b>`;
+  $('status').textContent = S.scored != null ? `${TEAM_NAMES[S.scored]} +${S.lastPts}점! 🎉`
+    : S.shown ? '정답을 소리 내어 읽어 봐요' : S.hint ? '힌트를 보고 생각해 봐요' : '첫소리를 보고 낱말을 맞혀요!';
+  const last = S.qn + 1 >= S.total;
+  $('foot').innerHTML = S.shown
+    ? `<button type="button" class="ctl" id="next">${last ? '결과 보기' : '다음 문제'}<kbd>→</kbd></button>`
+    : `<button type="button" class="ctl" id="hintBtn"${S.hint >= 2 ? ' disabled' : ''}>${S.hint ? '첫 글자 힌트' : '그림 힌트'}<kbd>H</kbd></button>${teamBtns(false)}<button type="button" class="ctl" id="show">정답 보기<kbd>Enter</kbd></button>`;
+  $('undo').disabled = !S.hist.length;
+  S.over ? showWin() : hideWin();
+}
+$('foot').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.team) score(+b.dataset.team);
+  else if (b.id === 'hintBtn') hint();
+  else if (b.id === 'show') reveal();
+  else if (b.id === 'next') next();
+});
+function hint(){ if (S.shown || S.hint >= 2) return; push(); S.hint++; tone(500, .12); render(); }
+function score(t){
+  if (S.shown || t >= S.score.length) return;
+  push(); S.lastPts = worth(); S.score[t] += S.lastPts; S.scored = t; S.shown = true; ding(); render();
+}
+function reveal(){ if (S.shown) return; push(); S.shown = true; tone(300, .25); render(); }
+function next(){
+  if (!S.shown) return;
+  push();
+  if (S.qn + 1 >= S.total){ S.over = true; render(); return; }
+  S.qn++; newQ(); render();
+}
+function undo(){ if (pop()) render(); }
+function restart(){ S.hist = []; S.score = Array(S.teams).fill(0); S.qn = 0; S.over = false; newQ(); render(); }
+
+/* 설정 */
+$('cats').insertAdjacentHTML('beforeend', catBoxes());
+$('inTeams').innerHTML = TEAM_OPTS;
+function openSet(){
+  WORDS.forEach(c => $('c-' + c.id).checked = S.cats.includes(c.id));
+  $('inTeams').value = S.teams; $('inTotal').value = S.total; $('inLen').value = S.len; $('inSound').checked = S.sound;
+  $('set').classList.add('show');
+}
+function closeSet(){
+  const cats = WORDS.filter(c => $('c-' + c.id).checked).map(c => c.id);
+  const old = JSON.stringify([S.teams, S.len, S.cats]);
+  S.cats = cats.length ? cats : WORDS.map(c => c.id);
+  S.sound = $('inSound').checked; S.total = +$('inTotal').value; S.teams = +$('inTeams').value; S.len = +$('inLen').value;
+  $('set').classList.remove('show');
+  if (old !== JSON.stringify([S.teams, S.len, S.cats])){ restart(); return; }
+  render();
+}
+$('setForm').addEventListener('submit', e => { e.preventDefault(); closeSet(); });
+$('restart').addEventListener('click', () => { closeSet(); restart(); });
+$('openSet').addEventListener('click', openSet);
+$('undo').addEventListener('click', undo);
+$('again').addEventListener('click', restart);
+addEventListener('keydown', e => {
+  if (setOpen()){ if (e.key === 'Escape') closeSet(); return; }
+  const k = e.key.toLowerCase();
+  if (k === 'backspace'){ e.preventDefault(); undo(); return; }
+  if (S.over){ if (k === 'r' || k === 'ㄱ') restart(); return; }
+  if (k === 'h' || k === 'ㅗ') hint();
+  else if (k === 'enter'){ e.preventDefault(); reveal(); }
+  else if (k === 'arrowright') next();
+  else if (/^[1-6]$/.test(k)) score(+k - 1);
+  else return;
+  if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur();
+});
+newQ(); render();
+}
+</script>
+</body>
+</html>
